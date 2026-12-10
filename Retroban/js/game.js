@@ -899,6 +899,7 @@
          * Reset game data to its initial state.
          */
         reset() {
+            this._playGeneration = (this._playGeneration || 0) + 1;
             this._cancelAutoplay = false;
             this._autoplaying = false;
             this._restartLevel();
@@ -1014,6 +1015,8 @@
         set collection(collection) {
             if (this._collection === collection)
                 return;
+            this._playGeneration = (this._playGeneration || 0) + 1;
+            this._autoplaying = false;
             this._collection = collection;
             this._deadline = null;
             this._level = null;
@@ -1077,7 +1080,7 @@
         }
 
         _tickClock() {
-            if (!this._clock || !this._level || this._roundEnded) return;
+            if (!this._clock || !this._level || this._roundEnded || this._autoplaying) return;
             const seconds = this._deadline ? Math.max(0, Math.ceil((this._deadline - Date.now()) / 1000)) : 180 + 30 * this._levelNum;
             this._clock.textContent = `Time left: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
             this._clock.style.color = seconds < 30 ? "#ef4444" : "";
@@ -1091,6 +1094,9 @@
         }
 
         _restartLevel() {
+            this._playGeneration = (this._playGeneration || 0) + 1;
+            this._autoplaying = false;
+            this._cancelAutoplay = false;
             if (this._levelNum >= 0 && this._levelNum < this._levels.length) {
                 this._moves = [];
                 this._undoStack = [];
@@ -1233,7 +1239,7 @@
 
         /** @param {KeyboardEvent} e */
         _onKeyDown(e) {
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || this._autoplaying) return;
             const key = e.key.toLowerCase();
             const direction = {arrowup: Direction.Up, w: Direction.Up,
                 arrowright: Direction.Right, d: Direction.Right,
@@ -1476,16 +1482,22 @@
             if (seq.length === 0)
                 return;
             this.reset();
+            this.paused = false;
             this._autoplaying = true;
+            this._deadline = null;
+            this._clock.textContent = "Solution demonstration — timer off";
+            this._clock.style.color = "";
+            const generation = this._playGeneration;
             let moves = seq.split("");
             let t0 = performance.now();
             const autoplay = () => {
+                if (generation !== this._playGeneration) return;
                 if (moves.length > 0 && performance.now() > t0 + 150) {
                     const move = moves.shift();
                     this._move(move.toUpperCase());
                     t0 = performance.now()
                 }
-                if (moves.length > 0 && !this._cancelAutoplay) {
+                if (moves.length > 0 && !this._cancelAutoplay && !this._roundEnded) {
                     requestAnimationFrame(autoplay);
                 }
                 else {
@@ -1493,6 +1505,8 @@
                     this._cancelAutoplay = false;
                     this._relaxPlayer();
                     this.cancelPlayerAnimation();
+                    this._roundEnded = true;
+                    this._clock.textContent = this._level.missionAccomplished() ? "Solution complete — restart to play" : "Solution playback incomplete — restart to play";
                 }
             }
             requestAnimationFrame(autoplay);
@@ -1509,11 +1523,12 @@
         showSolution() {
             console.debug(this._level);
             if (this._level && this._level.solution) {
+                const solution = this._level.solution.trim();
                 this.reset();
-                this.play(this._level.solution);
+                try { this.play(solution); } catch (error) { console.error(error); alert("This solution could not be played. Try another level."); }
             }
             else {
-                console.info("No solution available.");
+                alert("No saved solution is available for this level. Try another level or collection.");
             }
         }
     }
@@ -1554,6 +1569,7 @@
     }
 
     function onKeyUp(e) {
+        if (e.ctrlKey || e.altKey || e.metaKey || document.querySelector("dialog[open]")) return;
         switch (e.key) {
             case "?":
             // fallthrough
@@ -1762,10 +1778,12 @@
         enableShowSolutionDialog();
         enableLevelCompleteDialog();
         const timeout = document.querySelector("#timeout-dialog");
-        timeout.querySelector("button").addEventListener("click", () => {
+        timeout.querySelector('button[data-id="retry"]').addEventListener("click", () => {
             timeout.close();
             el.game.reset();
         });
+        timeout.querySelector('button[data-id="solution"]').addEventListener("click", () => { timeout.close(); el.showSolutionDialog.showModal(); });
+        document.querySelector("#direct-solution").addEventListener("click", () => { if (!el.showSolutionDialog.open) el.showSolutionDialog.showModal(); });
         timeout.addEventListener("cancel", e => e.preventDefault());
         window.addEventListener("leveltimeout", () => {
             for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
