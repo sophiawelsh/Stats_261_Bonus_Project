@@ -29,9 +29,6 @@
     <link rel="apple-touch-icon" sizes="167x167" href="images/app-icon-167.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="images/app-icon-180.png" />
     <link rel="preload" as="image" href="images/tileset-colors-8x8.png" />
-    <link rel="preload" as="audio" href="sounds/completed.mp3" />
-    <link rel="preload" as="audio" href="sounds/step.mp3" />
-    <link rel="preload" as="audio" href="sounds/push.mp3" />
     <link rel="stylesheet" href="themes/default.css" />
     <title>Retroban</title>
     <style>
@@ -149,11 +146,12 @@
 <body>
 <a href="../index.html" style="display:block;width:max-content;max-width:100%;margin:8px auto;padding:7px 12px;border:1px solid #aab4c5;border-radius:6px;background:#f5f7fb;color:#243f70;font:14px system-ui,sans-serif;text-decoration:none;position:relative;z-index:2">← All games</a>
     <main>
+        <div style="text-align:center;margin:6px"><strong>Timed challenge:</strong> 3 minutes for level 1, +30 seconds per level. <button id="direct-solution">Show solution</button></div>
         <sokoban-game></sokoban-game>
 
         <dialog id="splash-screen">
             <div>
-                <h2 style="margin: 3ex auto; text-align: center;">Welcome to Retroban!</h2>
+                <h2 style="margin: 3ex auto; text-align: center;">Welcome to Retroban!</h2><p>Start with 3 minutes. Each level adds 30 seconds. Finish before time runs out!</p>
                 <p style="margin: 3ex auto; text-align: center;"><button>Click to start</button></p>
             </div>
         </dialog>
@@ -175,16 +173,16 @@
             <div>
                 <h2>How to play</h2>
                 <p>Push the boxes onto the goals to win. The fewer moves, the better.</p>
-                <p>Use the arrow keys to move the player. On mobile devices tap a field in the direction you want the
+                <p>Use the arrow keys or WASD to move the player. On mobile devices tap a field in the direction you want the
                     player to move to.</p>
-                <p>Activate Assist for three directional attempts. Blue means progress toward a goal or a useful push; yellow means no estimated progress. This is a heuristic, not a guaranteed solution.</p>
+                <p>Level 1 has a 3-minute time limit. Each subsequent level adds 30 seconds. Solve the puzzle before time runs out. Restarting resets the timer; undo does not.</p>
                 <p><strong>R</strong>: Restart level.</p>
                 <p><strong>U</strong> or <strong>Z</strong>: Undo last step.</p>
                 <p><strong>N</strong> or <strong>.</strong>: Go to next level.</p>
                 <p><strong>P</strong> or <strong>,</strong>: Go to previous level.</p>
                 <p><strong>C</strong> or click on collection name on the top of the page: Choose level collection.</p>
-                <p><strong>A</strong>: Toggle player's animation.</p>
-                <p><strong>S</strong>: Show solution.</p>
+                <p><strong>Shift + A</strong>: Toggle player's animation.</p>
+                <p><strong>Shift + S</strong>: Show solution. You can also use the Show solution button. Demonstrations are untimed and do not count as a completed player round. Restart to play again. Some levels have no saved solution.</p>
                 <p><strong>H</strong> or <strong>?</strong>: Show this help dialog.</p>
                 <p>Copyright &copy; 2025 Oliver Lau &lt;oliverⓐersatzworld.net&gt;</p>
                 <p><button>OK</button></p>
@@ -232,8 +230,9 @@
                 </p>
             </div>
         </dialog>
+        <dialog id="timeout-dialog"><div><h2>Time's up!</h2><p>You lost this round. Try again to solve the puzzle before the timer expires.</p><p><button data-id="retry">Try again</button> <button data-id="solution">Show solution</button></p></div></dialog>
     </main>
-    <script src="js/game.js" defer></script>
+    <script src="js/game.js?v=timed3" defer></script>
 </body>
 
 </html>
